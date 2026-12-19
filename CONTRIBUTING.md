@@ -149,8 +149,11 @@ pnpm portable
 
 ### Fork Automation
 
-The retained Auto Build workflow publishes a Windows x64 build to the current
-repository. Its Telegram notification and the manual Telegram workflow require the
+The retained Auto Build workflow publishes a Windows x64 Daily Edition under
+the `daily` tag in the current repository. Its version is
+`v<base>-daily.<MMDD>+<commit>`, with
+leading zeroes removed from the date. Its Telegram notification and the manual
+Telegram workflow require the
 `TELEGRAM_BOT_TOKEN` secret and the `TELEGRAM_CHAT_ID` and
 `TELEGRAM_MESSAGE_THREAD_ID` repository variables. The bot must be allowed to
 send messages in the configured topic.
