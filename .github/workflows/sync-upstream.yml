@@ -1,0 +1,71 @@
+name: Sync Upstream
+
+on:
+  workflow_dispatch:
+  schedule:
+    # UTC+8 00:00, 06:00, 12:00, 18:00
+    - cron: '0 4,10,16,22 * * *'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-upstream-dev
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v7
+        with:
+          ref: dev
+          fetch-depth: 0
+
+      - name: Configure commit signing
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.SYNC_GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.SYNC_GPG_PASSPHRASE }}
+          GPG_SIGNING_KEY: ${{ vars.SYNC_GPG_SIGNING_KEY }}
+          COMMITTER_NAME: ${{ vars.SYNC_GIT_USER_NAME }}
+          COMMITTER_EMAIL: ${{ vars.SYNC_GIT_USER_EMAIL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$GPG_PRIVATE_KEY" || -z "$GPG_SIGNING_KEY" || -z "$COMMITTER_NAME" || -z "$COMMITTER_EMAIL" ]]; then
+            echo "::error::Configure the sync signing key and committer identity."
+            exit 1
+          fi
+          export GNUPGHOME="$RUNNER_TEMP/sync-gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
+          cat > "$RUNNER_TEMP/sync-gpg" <<'EOF'
+          #!/bin/bash
+          exec gpg --batch --pinentry-mode loopback --passphrase-fd 3 "$@" 3<<<"$GPG_PASSPHRASE"
+          EOF
+          chmod 700 "$RUNNER_TEMP/sync-gpg"
+          git config user.name "$COMMITTER_NAME"
+          git config user.email "$COMMITTER_EMAIL"
+          git config user.signingkey "$GPG_SIGNING_KEY"
+          git config gpg.program "$RUNNER_TEMP/sync-gpg"
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+
+      - name: Rebase and push
+        env:
+          GPG_PASSPHRASE: ${{ secrets.SYNC_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          git fetch origin +refs/heads/dev:refs/remotes/origin/dev
+          git fetch https://github.com/clash-verge-rev/clash-verge-rev.git \
+            +refs/heads/dev:refs/remotes/upstream/dev
+          expected=$(git rev-parse refs/remotes/origin/dev)
+          git checkout --detach "$expected"
+          git rebase --gpg-sign refs/remotes/upstream/dev
+          git push origin HEAD:refs/heads/dev \
+            --force-with-lease="refs/heads/dev:$expected"
+
+      - name: Start Daily build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run autobuild.yml --ref dev

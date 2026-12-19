@@ -135,6 +135,25 @@ Telegram workflow require the
 `TELEGRAM_MESSAGE_THREAD_ID` repository variables. The bot must be allowed to
 send messages in the configured topic.
 
+The Sync Upstream workflow rebases `dev` onto upstream `dev` at 00:00, 06:00,
+12:00 and 18:00 UTC+8, or on manual dispatch. A successful sync starts a Daily
+build. Configure the `SYNC_GPG_PRIVATE_KEY` secret with an ASCII-armored OpenPGP
+private key and, if needed, `SYNC_GPG_PASSPHRASE` with its passphrase. Set the
+`SYNC_GPG_SIGNING_KEY`, `SYNC_GIT_USER_NAME`, and `SYNC_GIT_USER_EMAIL`
+repository variables to the signing key fingerprint and its committer identity.
+The signing key and email must be associated with the GitHub account for
+verified signatures. The workflow token needs contents and actions write access.
+Rebase conflicts or a concurrent change to fork `dev` fail the sync without
+starting a build. GitHub may also reject the push when rebased commits modify
+workflow files: the default token cannot be granted the separate Workflows
+permission, so those failures require manual intervention.
+
+Daily versions use the latest Tauri-related commit reachable from the common
+upstream history of the build and upstream `dev`; fork commits do not affect
+the hash. If upstream advances after the sync, the build uses its incorporated
+upstream history rather than attributing unbuilt changes to the version. For
+local `pnpm release:autobuild`, fetch `upstream/dev` before calculating a version.
+
 ## Contributing Your Changes
 
 ### Development Workflow
