@@ -38,9 +38,12 @@ function getGitShortCommit() {
   }
 }
 
-function getLatestTauriCommit() {
+function getLatestTauriCommit(upstreamOnly = false) {
   try {
-    const fullHash = execSync('bash ./scripts/release/latest-tauri-commit.sh')
+    const option = upstreamOnly ? ' --upstream' : ''
+    const fullHash = execSync(
+      `bash ./scripts/release/latest-tauri-commit.sh${option}`,
+    )
       .toString()
       .trim()
     const shortHash = execSync(`git rev-parse --short ${fullHash}`)
@@ -49,6 +52,7 @@ function getLatestTauriCommit() {
     console.log(`[INFO]: Latest Tauri-related commit: ${shortHash}`)
     return shortHash
   } catch (error) {
+    if (upstreamOnly) throw error
     console.warn(
       '[WARN]: Failed to get latest Tauri commit, fallback to current git short commit',
     )
@@ -248,7 +252,7 @@ async function main(versionArg) {
       if (
         ['autobuild', 'autobuild-latest'].includes(versionArg.toLowerCase())
       ) {
-        newVersion = dailyVersion(baseVersion, getLatestTauriCommit())
+        newVersion = dailyVersion(baseVersion, getLatestTauriCommit(true))
       } else if (versionArg.toLowerCase() === 'deploytest') {
         newVersion = `${baseVersion}+deploytest.${generateShortTimestamp(true, true)}`
       } else {
