@@ -54,20 +54,31 @@ jobs:
         shell: bash
 
       - run: |
-          if [ -z "$UPDATE_LOGS" ]; then
-            echo "No update logs found, using default message"
-            UPDATE_LOGS="More new features are now supported. Check for detailed changelog soon."
-          else
-            echo "Using found update logs"
+          if [ -n "${UPDATE_LOGS:-}" ]; then
+            UPDATE_LOGS=$(printf '%s\n' "$UPDATE_LOGS" | sed '1{/^## v/d;}')
+          fi
+          if [ -z "${UPDATE_LOGS:-}" ]; then
+            UPDATE_LOGS="暂无上游更新日志。"
           fi
 
           cat > release.txt << EOF
+          ## v$VERSION
+
+          ### ⚠️ 主要差异
+
+          - 仅构建 Windows amd64 标准版本，不提供 Windows arm64、内置 WebView2、macOS 或 Linux 版本。
+          - 使用 \`daily\` Release 标签及 \`x.y.z-daily.date+commit\` 版本号；日期去除前导零，Hash 来自构建所包含的上游源码历史。
+          - 构建时自动应用树外补丁，包括替换 Tauri 更新验证公钥。
+          - 精简上游自动化工作流，并定时通过 Rebase 同步上游 \`dev\`。
+
+          ### ℹ️ 上游更新
+
           $UPDATE_LOGS
 
           ## 下载地址
 
           ### Windows (不再支持Win7)
-          - [64位](${{ env.DOWNLOAD_URL }}/Clash.Verge_${{ env.VERSION }}_x64-setup.exe)
+          - [64位]($DOWNLOAD_URL/Clash.Verge_${VERSION}_x64-setup.exe)
 
           ### FAQ
           - [常见问题](https://clash-verge-rev.github.io/faq/windows.html)
@@ -75,7 +86,15 @@ jobs:
           ### 稳定机场VPN推荐
           - [狗狗加速](https://cvr.dginv.click/#/register?code=oaxsAGo6)
 
-          Created at ${{ env.BUILDTIME }}.
+          > [!WARNING]
+          > 除非你是被我（[@Dragon1573](https://github.com/Dragon1573)）的评论亲自引导到这里来的，否则请勿使用此 Fork 中的内容。
+          >
+          > 此 Fork 的构建仅供个人概念验证，不建议长期使用。体验后请卸载并回归官方版本：
+          >
+          > - 官方最新稳定版本：[Stable Version](https://github.com/clash-verge-rev/clash-verge-rev/releases/latest)
+          > - 官方最新预览版本：[Autobuild Version](https://github.com/clash-verge-rev/clash-verge-rev/releases/tag/autobuild)
+
+          Created at $BUILDTIME.
           EOF
 
       - name: Upload Release
@@ -109,6 +128,28 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
+
+      - name: Apply out-of-tree patches
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          shopt -s dotglob globstar nullglob
+          applied=0
+          for patch in patches/**/*; do
+            [[ -f "$patch" ]] || continue
+            case "${patch,,}" in
+              *.patch|*.diff)
+                echo "Applying $patch"
+                git apply -- "$patch"
+                ((applied+=1))
+                ;;
+            esac
+          done
+          if (( applied == 0 )); then
+            echo "::error::No patches found in patches/"
+            exit 1
+          fi
 
       - name: Install Rust Stable
         uses: dtolnay/rust-toolchain@master

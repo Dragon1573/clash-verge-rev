@@ -154,6 +154,12 @@ the hash. If upstream advances after the sync, the build uses its incorporated
 upstream history rather than attributing unbuilt changes to the version. For
 local `pnpm release:autobuild`, fetch `upstream/dev` before calculating a version.
 
+The Windows Daily build applies `.patch` and `.diff` files recursively from
+`patches/` in path order before prebuild and version updates. At least one patch
+must be present, and a failed patch stops the build. Patches modify only the
+build checkout, not the commits used for the Daily version hash. The
+`TAURI_PRIVATE_KEY` signing secret must match the patched updater public key.
+
 ## Contributing Your Changes
 
 ### Development Workflow
