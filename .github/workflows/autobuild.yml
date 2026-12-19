@@ -49,7 +49,7 @@ jobs:
           {
             echo "BUILDTIME=$(TZ=Asia/Shanghai date)"
             echo "VERSION=$VERSION"
-            echo "DOWNLOAD_URL=https://github.com/clash-verge-rev/clash-verge-rev/releases/download/autobuild"
+            echo "DOWNLOAD_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/autobuild"
           } >> "$GITHUB_ENV"
         shell: bash
 
@@ -492,7 +492,7 @@ jobs:
         run: |
           {
             echo "VERSION=$VERSION"
-            echo "DOWNLOAD_URL=https://github.com/clash-verge-rev/clash-verge-rev/releases/download/autobuild"
+            echo "DOWNLOAD_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/autobuild"
             echo "BUILDTIME=$(TZ=Asia/Shanghai date)"
           } >> "$GITHUB_ENV"
 
@@ -540,6 +540,8 @@ jobs:
         run: node scripts/release/telegram.mjs
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
+          TELEGRAM_MESSAGE_THREAD_ID: ${{ vars.TELEGRAM_MESSAGE_THREAD_ID }}
           BUILD_TYPE: autobuild
           VERSION: ${{ env.VERSION }}
           DOWNLOAD_URL: ${{ env.DOWNLOAD_URL }}

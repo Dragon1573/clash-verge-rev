@@ -147,6 +147,15 @@ pnpm clean
 pnpm portable
 ```
 
+### Fork Automation
+
+The retained Auto Build workflow publishes to the current repository. Its
+Telegram notification and the manual Telegram workflow require the
+`TELEGRAM_BOT_TOKEN` secret and the `TELEGRAM_CHAT_ID` and
+`TELEGRAM_MESSAGE_THREAD_ID` repository variables. The bot must be allowed to
+send messages in the configured topic. macOS signing and notarization also
+require the Apple secrets referenced by the Auto Build workflow.
+
 ## Contributing Your Changes
 
 ### Development Workflow
