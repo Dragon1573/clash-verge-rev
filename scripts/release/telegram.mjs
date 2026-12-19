@@ -1,15 +1,26 @@
 import { readFileSync } from 'fs'
+import { pathToFileURL } from 'node:url'
 
 import axios from 'axios'
 
 import { log_error, log_info, log_success } from '../lib/log.mjs'
 
-const CHAT_ID_RELEASE = '@clash_verge_re' // 正式发布频道
-const CHAT_ID_TEST = '@vergetest' // 测试频道
-
-async function sendTelegramNotification() {
+export async function sendTelegramNotification() {
   if (!process.env.TELEGRAM_BOT_TOKEN) {
     throw new Error('TELEGRAM_BOT_TOKEN is required')
+  }
+  if (!process.env.TELEGRAM_CHAT_ID) {
+    throw new Error('TELEGRAM_CHAT_ID is required')
+  }
+  const threadId = Number(process.env.TELEGRAM_MESSAGE_THREAD_ID)
+  if (
+    !/^[1-9]\d*$/.test(process.env.TELEGRAM_MESSAGE_THREAD_ID || '') ||
+    !Number.isSafeInteger(threadId)
+  ) {
+    throw new Error('TELEGRAM_MESSAGE_THREAD_ID must be a positive integer')
+  }
+  if (!process.env.GITHUB_REPOSITORY) {
+    throw new Error('GITHUB_REPOSITORY is required')
   }
 
   const version =
@@ -19,13 +30,15 @@ async function sendTelegramNotification() {
       return JSON.parse(pkg).version
     })()
 
-  const downloadUrl =
-    process.env.DOWNLOAD_URL ||
-    `https://github.com/clash-verge-rev/clash-verge-rev/releases/download/v${version}`
-
   const isAutobuild =
     process.env.BUILD_TYPE === 'autobuild' || version.includes('autobuild')
-  const chatId = isAutobuild ? CHAT_ID_TEST : CHAT_ID_RELEASE
+  const chatId = process.env.TELEGRAM_CHAT_ID
+  const releaseTag = isAutobuild ? 'autobuild' : `v${version}`
+  const repositoryUrl = `${process.env.GITHUB_SERVER_URL || 'https://github.com'}/${process.env.GITHUB_REPOSITORY}`
+  const releaseUrl = `${repositoryUrl}/releases/tag/${encodeURIComponent(releaseTag)}`
+  const downloadUrl =
+    process.env.DOWNLOAD_URL ||
+    `${repositoryUrl}/releases/download/${encodeURIComponent(releaseTag)}`
   const buildType = isAutobuild ? '滚动更新版' : '正式版'
 
   log_info(`Preparing Telegram notification for ${buildType} ${version}`)
@@ -105,19 +118,18 @@ async function sendTelegramNotification() {
   )
 
   const releaseTitle = isAutobuild ? '滚动更新版发布' : '正式发布'
-  const encodedVersion = encodeURIComponent(version)
-  const releaseTag = isAutobuild ? 'autobuild' : `v${version}`
-  const content = `<b>🎉 <a href="https://github.com/clash-verge-rev/clash-verge-rev/releases/tag/${releaseTag}">Clash Verge Rev v${version}</a> ${releaseTitle}</b>\n\n${formattedContent}`
+  const content = `<b>🎉 <a href="${releaseUrl}">Clash Verge Rev v${version}</a> ${releaseTitle}</b>\n\n${formattedContent}`
 
   try {
     await axios.post(
       `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`,
       {
         chat_id: chatId,
+        message_thread_id: threadId,
         text: content,
         link_preview_options: {
           is_disabled: false,
-          url: `https://github.com/clash-verge-rev/clash-verge-rev/releases/tag/v${encodedVersion}`,
+          url: releaseUrl,
           prefer_large_media: true,
         },
         parse_mode: 'HTML',
@@ -134,7 +146,12 @@ async function sendTelegramNotification() {
   }
 }
 
-sendTelegramNotification().catch((error) => {
-  log_error('脚本执行失败:', error)
-  process.exit(1)
-})
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  sendTelegramNotification().catch((error) => {
+    log_error('脚本执行失败:', error)
+    process.exit(1)
+  })
+}

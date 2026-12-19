@@ -33,7 +33,6 @@ export function isRustInput(path) {
     path.startsWith('.cargo/') ||
     /^scripts\/checks\/(hooks|run|rust)\.mjs$/.test(path) ||
     (path.startsWith('makefiles/') && path !== 'makefiles/frontend.toml') ||
-    path === '.github/workflows/contract-parity.yml' ||
     /^(Makefile\.toml|rust-toolchain(\.toml)?|\.?(rustfmt|clippy)\.toml|deny\.toml|\.tool-versions)$/.test(
       path,
     ) ||
