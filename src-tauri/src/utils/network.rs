@@ -233,7 +233,8 @@ impl NetworkManager {
 
         let response: tauri::http::Response<reqwest::Body> = response.into();
         let response = reqwest::Response::from(
-            response.map(|body| reqwest::Body::wrap(http_body_util::Limited::new(body, MAX_RESPONSE_BODY_BYTES))),
+            response
+                .map(|body| reqwest::Body::wrap(http_body_util::Limited::new(body, MAX_RESPONSE_BODY_BYTES as usize))),
         );
 
         let status = response.status();
