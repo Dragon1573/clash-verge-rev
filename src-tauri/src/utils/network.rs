@@ -10,6 +10,8 @@ use sysproxy::Sysproxy;
 use tauri::Url;
 use tristr::alias::String;
 
+const MAX_RESPONSE_BODY_BYTES: usize = 8 * 1024 * 1024;
+
 #[derive(Debug)]
 pub struct HttpResponse {
     status: StatusCode,
@@ -231,7 +233,7 @@ impl NetworkManager {
 
         let response: tauri::http::Response<reqwest::Body> = response.into();
         let response = reqwest::Response::from(
-            response.map(|body| reqwest::Body::wrap(http_body_util::Limited::new(body, 4 * 1024 * 1024))),
+            response.map(|body| reqwest::Body::wrap(http_body_util::Limited::new(body, MAX_RESPONSE_BODY_BYTES))),
         );
 
         let status = response.status();
