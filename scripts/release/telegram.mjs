@@ -31,15 +31,17 @@ export async function sendTelegramNotification() {
     })()
 
   const isAutobuild =
-    process.env.BUILD_TYPE === 'autobuild' || version.includes('autobuild')
+    process.env.BUILD_TYPE === 'autobuild' ||
+    version.includes('autobuild') ||
+    /-daily\.[1-9]\d{2,3}\+[a-f0-9]+$/.test(version)
   const chatId = process.env.TELEGRAM_CHAT_ID
-  const releaseTag = isAutobuild ? 'autobuild' : `v${version}`
+  const releaseTag = isAutobuild ? 'daily' : `v${version}`
   const repositoryUrl = `${process.env.GITHUB_SERVER_URL || 'https://github.com'}/${process.env.GITHUB_REPOSITORY}`
   const releaseUrl = `${repositoryUrl}/releases/tag/${encodeURIComponent(releaseTag)}`
   const downloadUrl =
     process.env.DOWNLOAD_URL ||
     `${repositoryUrl}/releases/download/${encodeURIComponent(releaseTag)}`
-  const buildType = isAutobuild ? '滚动更新版' : '正式版'
+  const buildType = isAutobuild ? '每日构建版' : '正式版'
 
   log_info(`Preparing Telegram notification for ${buildType} ${version}`)
   log_info(`Target channel: ${chatId}`)
@@ -117,7 +119,7 @@ export async function sendTelegramNotification() {
     convertMarkdownToTelegramHTML(releaseContent),
   )
 
-  const releaseTitle = isAutobuild ? '滚动更新版发布' : '正式发布'
+  const releaseTitle = isAutobuild ? '每日构建版发布' : '正式发布'
   const content = `<b>🎉 <a href="${releaseUrl}">Clash Verge Rev v${version}</a> ${releaseTitle}</b>\n\n${formattedContent}`
 
   try {

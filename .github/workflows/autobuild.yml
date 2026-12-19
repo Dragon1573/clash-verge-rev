@@ -7,8 +7,8 @@ on:
     - cron: '0 10,22 * * *'
 permissions: write-all
 env:
-  TAG_NAME: autobuild
-  TAG_CHANNEL: AutoBuild
+  TAG_NAME: daily
+  TAG_CHANNEL: Daily Edition
   CARGO_INCREMENTAL: 0
   RUST_BACKTRACE: short
 concurrency:
@@ -20,7 +20,7 @@ jobs:
     name: Check Commit Needs Build
     uses: ./.github/workflows/check-commit-needs-build.yml
     with:
-      tag_name: autobuild
+      tag_name: daily
       force_build: ${{ github.event_name == 'workflow_dispatch' }}
 
   update_tag:
@@ -49,7 +49,7 @@ jobs:
           {
             echo "BUILDTIME=$(TZ=Asia/Shanghai date)"
             echo "VERSION=$VERSION"
-            echo "DOWNLOAD_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/autobuild"
+            echo "DOWNLOAD_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${TAG_NAME}"
           } >> "$GITHUB_ENV"
         shell: bash
 
@@ -97,7 +97,7 @@ jobs:
 
     uses: ./.github/workflows/clean-old-assets.yml
     with:
-      tag_name: autobuild
+      tag_name: daily
       dry_run: false
       autobuild_version: ${{ needs.check_commit.outputs.autobuild_version }}
 
@@ -201,7 +201,7 @@ jobs:
         run: |
           {
             echo "VERSION=$VERSION"
-            echo "DOWNLOAD_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/autobuild"
+            echo "DOWNLOAD_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${TAG_NAME}"
             echo "BUILDTIME=$(TZ=Asia/Shanghai date)"
           } >> "$GITHUB_ENV"
 

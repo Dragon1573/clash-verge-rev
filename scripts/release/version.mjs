@@ -8,8 +8,7 @@
  *   - A full semver version (e.g., 1.2.3, v1.2.3, 1.2.3-beta, v1.2.3+build)
  *   - A tag: "alpha", "beta", "rc", "autobuild", "autobuild-latest", or "deploytest"
  *     - "alpha", "beta", "rc": Appends the tag to the current base version (e.g., 1.2.3-beta)
- *     - "autobuild": Appends a timestamped autobuild tag (e.g., 1.2.3+autobuild.2406101530)
- *     - "autobuild-latest": Appends an autobuild tag with latest Tauri commit (e.g., 1.2.3+autobuild.0614.a1b2c3d)
+ *     - "autobuild" and "autobuild-latest": Daily version with latest Tauri commit (e.g., 1.2.3-daily.614+a1b2c3d)
  *     - "deploytest": Appends a timestamped deploytest tag (e.g., 1.2.3+deploytest.2406101530)
  *
  * Examples:
@@ -27,6 +26,8 @@ import fs from 'fs/promises'
 import path from 'path'
 
 import { program } from 'commander'
+
+import { dailyVersion, getBaseVersion } from './daily-version.mjs'
 
 function getGitShortCommit() {
   try {
@@ -80,19 +81,13 @@ function generateShortTimestamp(withCommit = false, useTauriCommit = false) {
 }
 
 function isValidVersion(version) {
-  return /^v?\d+\.\d+\.\d+(-(alpha|beta|rc)(\.\d+)?)?(\+[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*)?$/i.test(
+  return /^v?\d+\.\d+\.\d+(-((alpha|beta|rc)(\.\d+)?|daily\.[1-9]\d{2,3}))?(\+[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*)?$/i.test(
     version,
   )
 }
 
 function normalizeVersion(version) {
   return version.startsWith('v') ? version : `v${version}`
-}
-
-function getBaseVersion(version) {
-  let base = version.replace(/-(alpha|beta|rc)(\.\d+)?/i, '')
-  base = base.replace(/\+[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*/g, '')
-  return base
 }
 
 async function updatePackageVersion(newVersion) {
@@ -250,11 +245,10 @@ async function main(versionArg) {
       const currentVersion = await getCurrentVersion()
       const baseVersion = getBaseVersion(currentVersion)
 
-      if (versionArg.toLowerCase() === 'autobuild') {
-        newVersion = `${baseVersion}+autobuild.${generateShortTimestamp(true, true)}`
-      } else if (versionArg.toLowerCase() === 'autobuild-latest') {
-        const latestTauriCommit = getLatestTauriCommit()
-        newVersion = `${baseVersion}+autobuild.${generateShortTimestamp()}.${latestTauriCommit}`
+      if (
+        ['autobuild', 'autobuild-latest'].includes(versionArg.toLowerCase())
+      ) {
+        newVersion = dailyVersion(baseVersion, getLatestTauriCommit())
       } else if (versionArg.toLowerCase() === 'deploytest') {
         newVersion = `${baseVersion}+deploytest.${generateShortTimestamp(true, true)}`
       } else {

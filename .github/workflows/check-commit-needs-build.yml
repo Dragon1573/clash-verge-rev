@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release tag name to check against (default: autobuild)'
+        description: 'Release tag name to check against (default: daily)'
         required: false
-        default: 'autobuild'
+        default: 'daily'
         type: string
       force_build:
         description: 'Force build regardless of checks'
@@ -16,9 +16,9 @@ on:
   workflow_call:
     inputs:
       tag_name:
-        description: 'Release tag name to check against (default: autobuild)'
+        description: 'Release tag name to check against (default: daily)'
         required: false
-        default: 'autobuild'
+        default: 'daily'
         type: string
       force_build:
         description: 'Force build regardless of checks'
@@ -41,7 +41,7 @@ permissions:
   actions: read
 
 env:
-  TAG_NAME: ${{ inputs.tag_name || 'autobuild' }}
+  TAG_NAME: ${{ inputs.tag_name || 'daily' }}
 
 jobs:
   check_commit:
@@ -79,10 +79,8 @@ jobs:
 
           echo "📝 Last Tauri-related commit: $LAST_TAURI_COMMIT"
 
-          CURRENT_BASE_VERSION=$(echo "$CURRENT_VERSION" | sed -E 's/-(alpha|beta|rc)(\.[0-9]+)?//g' | sed -E 's/\+[a-zA-Z0-9.-]+//g')
-          MONTH=$(TZ=Asia/Shanghai date +%m)
-          DAY=$(TZ=Asia/Shanghai date +%d)
-          AUTOBUILD_VERSION="${CURRENT_BASE_VERSION}+autobuild.${MONTH}${DAY}.${LAST_TAURI_COMMIT}"
+          AUTOBUILD_VERSION=$(node scripts/release/daily-version.mjs "$CURRENT_VERSION" "$LAST_TAURI_COMMIT")
+          CURRENT_BASE_VERSION="${AUTOBUILD_VERSION%%-daily.*}"
 
           echo "🏷️  Autobuild version: $AUTOBUILD_VERSION"
           echo "📝 Last Tauri commit: $LAST_TAURI_COMMIT"
@@ -118,10 +116,10 @@ jobs:
                 LATEST_VERSION=$(echo "$LATEST_JSON_CONTENT" | jq -r '.version' 2>/dev/null || echo "")
                 echo "📦 Latest autobuild version: $LATEST_VERSION"
                 
-                LATEST_COMMIT=$(echo "$LATEST_VERSION" | sed -n 's/.*+autobuild\.[0-9]\{4\}\.\([a-f0-9]*\)$/\1/p' || echo "")
+                LATEST_COMMIT=$(echo "$LATEST_VERSION" | sed -nE 's/^[0-9]+\.[0-9]+\.[0-9]+-daily\.[1-9][0-9]{2,3}\+([a-f0-9]+)$/\1/p')
                 echo "📝 Latest autobuild commit: $LATEST_COMMIT"
                 
-                LATEST_BASE_VERSION="${LATEST_VERSION%%+*}"
+                LATEST_BASE_VERSION="${LATEST_VERSION%%-daily.*}"
                 if [ "$LAST_TAURI_COMMIT" != "$LATEST_COMMIT" ] || [ "$CURRENT_BASE_VERSION" != "$LATEST_BASE_VERSION" ]; then
                   echo "✅ Tauri commit or base version changed, build needed"
                   echo "should_run=true" >> "$GITHUB_OUTPUT"

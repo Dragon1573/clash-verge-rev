@@ -54,9 +54,10 @@ jobs:
           else
             VERSION=$(jq -r '.version' package.json)
           fi
+          VERSION="${VERSION#v}"
           TAG="v${VERSION}"
-          if [[ "$BUILD_TYPE" = "autobuild" || "$VERSION" = *autobuild* ]]; then
-            TAG="autobuild"
+          if [[ "$BUILD_TYPE" = "autobuild" || "$VERSION" = *autobuild* || "$VERSION" =~ -daily\.[1-9][0-9]{2,3}\+[a-f0-9]+$ ]]; then
+            TAG="daily"
           fi
           echo "VERSION=$VERSION" >> $GITHUB_ENV
           echo "DOWNLOAD_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${TAG}" >> $GITHUB_ENV
