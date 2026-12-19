@@ -64,6 +64,17 @@ jobs:
           fi
 
           cat > release.txt << EOF
+          ## v$VERSION
+
+          ### ⚠️ 主要差异
+
+          - 仅构建 Windows amd64 标准版本，不提供 Windows arm64、内置 WebView2、macOS 或 Linux 版本。
+          - 使用 \`daily\` Release 标签及 \`x.y.z-daily.date+commit\` 版本号；日期去除前导零，Hash 来自构建所包含的上游源码历史。
+          - 构建时自动应用树外补丁，包括替换 Tauri 更新验证公钥。
+          - 精简上游自动化工作流，并定时通过 Rebase 同步上游 \`dev\`。
+
+          ### ℹ️ 上游更新
+
           $UPDATE_LOGS
 
           > [!WARNING]
@@ -116,6 +127,28 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
+
+      - name: Apply out-of-tree patches
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          shopt -s dotglob globstar nullglob
+          applied=0
+          for patch in patches/**/*; do
+            [[ -f "$patch" ]] || continue
+            case "${patch,,}" in
+              *.patch|*.diff)
+                echo "Applying $patch"
+                git apply -- "$patch"
+                ((applied+=1))
+                ;;
+            esac
+          done
+          if (( applied == 0 )); then
+            echo "::error::No patches found in patches/"
+            exit 1
+          fi
 
       - name: Install Rust Stable
         uses: dtolnay/rust-toolchain@master
