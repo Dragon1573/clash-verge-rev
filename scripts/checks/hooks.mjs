@@ -114,11 +114,7 @@ function pushChecks(paths, pending, contract) {
       : null
   const desktopOnly = members && !plan(members, checks.rust).boundaries
   const dirty = pending.find((path) => {
-    if (
-      (path.startsWith('.github/workflows/') &&
-        path !== '.github/workflows/frontend-check.yml') ||
-      path.endsWith('.md')
-    )
+    if (path.startsWith('.github/workflows/') || path.endsWith('.md'))
       return false
     if (path === 'Makefile.toml' || path.startsWith('makefiles/'))
       return Boolean(checks.rust.length || checks.contract || checks.frontend)

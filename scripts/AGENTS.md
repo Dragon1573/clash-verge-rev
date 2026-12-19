@@ -11,7 +11,7 @@ generated headers together.
 - Wire the decision through `checks/run.mjs` and the relevant Make tasks.
   Keep Git ref and stdin handling in `checks/hooks.mjs`. Frontend-only jobs
   call pnpm directly. Keep IPC inputs in `contract/inputs.json` aligned with
-  `.github/workflows/contract-parity.yml`.
+  contract generation and local checks.
 - Compare local and CI selection for a matching change, an unrelated change
   and a cross-scope move. Verify subprocess failures block the operation. Never report a
   required check as passed when nothing ran.
