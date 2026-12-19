@@ -7,8 +7,8 @@ on:
     - cron: "0 10,22 * * *"
 permissions: write-all
 env:
-  TAG_NAME: autobuild
-  TAG_CHANNEL: AutoBuild
+  TAG_NAME: daily
+  TAG_CHANNEL: Daily Edition
   CARGO_INCREMENTAL: 0
   RUST_BACKTRACE: short
 concurrency:
@@ -20,7 +20,7 @@ jobs:
     name: Check Commit Needs Build
     uses: ./.github/workflows/check-commit-needs-build.yml
     with:
-      tag_name: autobuild
+      tag_name: daily
       force_build: ${{ github.event_name == 'workflow_dispatch' }}
 
   update_tag:
@@ -49,7 +49,7 @@ jobs:
           {
             echo "BUILDTIME=$(TZ=Asia/Shanghai date)"
             echo "VERSION=$VERSION"
-            echo "DOWNLOAD_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/autobuild"
+            echo "DOWNLOAD_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${TAG_NAME}"
           } >> "$GITHUB_ENV"
         shell: bash
 
@@ -98,13 +98,13 @@ jobs:
 
   clean_old_assets:
     name: Clean Old Release Assets
-    needs: [check_commit, update_tag]
+    needs: [check_commit, update_tag, autobuild-windows-x64]
     if:
       ${{ needs.check_commit.outputs.should_run == 'true' && needs.update_tag.result == 'success' }}
 
     uses: ./.github/workflows/clean-old-assets.yml
     with:
-      tag_name: autobuild
+      tag_name: daily
       dry_run: false
       autobuild_version: ${{ needs.check_commit.outputs.autobuild_version }}
 
@@ -182,7 +182,7 @@ jobs:
           set -euo pipefail
 
           assets=$(gh api --paginate \
-            "/repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}/assets" \
+            "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}/assets" \
             --jq '.[] | [.id, .name] | @tsv')
 
           while IFS=$'\t' read -r asset_id asset_name; do
