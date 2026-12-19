@@ -10,7 +10,7 @@ use sysproxy::Sysproxy;
 use tauri::Url;
 use tristr::alias::String;
 
-const MAX_RESPONSE_BODY_BYTES: usize = 8 * 1024 * 1024;
+const MAX_RESPONSE_BODY_BYTES: i32 = 8 * 1024 * 1024;
 
 #[derive(Debug)]
 pub struct HttpResponse {
